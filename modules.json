@@ -18,7 +18,7 @@
     {
       "id": "avion-2d",
       "name": "Dinámica de vuelo 2D",
-      "entry": "modules/avion-2d/index.html"
+      "entry": "modules/avion-2d-etapa2/index.html"
     }
   ]
 }
