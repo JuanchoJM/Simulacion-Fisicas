@@ -15,5 +15,10 @@
       "name": "Ondas electromagnéticas y Poynting",
       "entry": "modules/poynting/index.html"
     }
+    {
+      "id": "avion-2d",
+      "name": "Dinámica de vuelo 2D",
+      "entry": "modules/avion-2d/index.html"
+    }
   ]
 }
