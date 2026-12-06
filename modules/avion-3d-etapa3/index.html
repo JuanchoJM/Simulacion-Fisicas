@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dinámica de vuelo 3D · Etapa 3</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#29415c;--cyan:#38d5e8;--blue:#60a5fa;--green:#4ade80;--amber:#fbbf24;--red:#fb7185;--muted:#9db0c7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#10243a 0,#07111f 48%);color:#e7f0fb;font:14px/1.48 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1550px;margin:auto;padding:22px}.header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:18px}.eyebrow{color:var(--cyan);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:11px}h1{font-size:clamp(25px,4vw,38px);line-height:1.1;margin:6px 0}.subtitle{color:var(--muted);max-width:850px}.tag{border:1px solid #176477;color:#9cecf5;background:#0c2b3a;padding:7px 11px;border-radius:999px;font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,.9fr);gap:16px}.panel{background:linear-gradient(145deg,#122238,#0d1929);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 12px 35px #0003}.panel h2{font-size:16px;margin:0 0 12px}.scene{height:470px;position:relative;background:linear-gradient(#0a1b2d,#102c42 65%,#173b45);border:1px solid #294b63;border-radius:12px;overflow:hidden}.scene canvas{width:100%;height:100%;display:block}.overlay{position:absolute;top:12px;left:12px;background:#07111fbb;border:1px solid #456078;border-radius:9px;padding:8px 10px;color:#dcecf8;font-size:12px;pointer-events:none}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.control{background:#0a1727;border:1px solid #263c55;border-radius:10px;padding:10px}.control label{display:flex;justify-content:space-between;gap:8px;color:#d9e8f7;font-size:12px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums;font-weight:700}input[type=range]{width:100%;accent-color:var(--cyan);margin:10px 0 2px}.range-note{display:flex;justify-content:space-between;color:#8097af;font-size:10px}
+button{border:1px solid #3c617e;border-radius:9px;background:#17334c;color:#e8f5ff;padding:9px 13px;font-weight:700;cursor:pointer}button:hover{background:#214766}button.primary{background:#087d91;border-color:#20b9c9}button.warn{background:#593044;border-color:#a44b68}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{background:#0a1727;border:1px solid #263c55;border-radius:10px;padding:10px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{font-size:17px;font-variant-numeric:tabular-nums}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.readout{background:#0a1727;padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between;gap:8px;font-size:12px}.readout span{color:var(--muted)}.readout b{font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}.eq{font-family:ui-monospace,Consolas,monospace;background:#091523;border:1px solid #253a50;border-radius:8px;padding:9px;margin:7px 0;color:#bcecf4;font-size:12px;overflow-wrap:anywhere}.section{margin-top:16px}.wide{grid-column:1/-1}.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plots canvas{width:100%;height:180px;background:#091523;border:1px solid #263c55;border-radius:9px}.small{font-size:11px;color:var(--muted)}.pill{display:inline-block;padding:3px 7px;border-radius:99px;background:#16374a;color:#8ee8f0;font-size:10px;margin-left:6px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.wide{grid-column:auto}}@media(max-width:600px){main{padding:12px}.header{display:block}.tag{display:inline-block;margin-top:10px}.controls{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.scene{height:360px}.plots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header class="header"><div><div class="eyebrow">Laboratorio de física · Aerodinámica</div><h1>Dinámica de vuelo 3D</h1><p class="subtitle">Etapa 3: modelo de avión rígido de seis grados de libertad. Integra la posición y velocidad en tres ejes, la velocidad angular y los tres ángulos de Euler (alabeo, cabeceo y guiñada).</p></div><div class="tag">ETAPA 3 · 6 GDL · RK4</div></header>
+<div class="layout">
+<section class="panel">
+<h2>Vista tridimensional del avión <span class="pill">perspectiva 3D</span></h2>
+<div class="scene"><canvas id="scene"></canvas><div class="overlay" id="sceneInfo">Vista desde atrás y arriba · trayectoria 3D</div></div>
+<div class="legend"><span><i class="dot" style="background:#38d5e8"></i>Trayectoria</span><span><i class="dot" style="background:#fbbf24"></i>Empuje</span><span><i class="dot" style="background:#fb7185"></i>Sustentación</span><span><i class="dot" style="background:#60a5fa"></i>Resistencia</span></div>
+<div class="actions"><button class="primary" id="start">▶ Iniciar</button><button id="pause">Ⅱ Pausar</button><button id="step">＋ Paso</button><button class="warn" id="reset">↺ Reiniciar</button><button id="view">Cambiar vista</button></div>
+<div class="metrics">
+<div class="metric"><span>Tiempo</span><b id="time">0.00 s</b></div><div class="metric"><span>Rapidez</span><b id="speed">40.0 m/s</b></div><div class="metric"><span>Altitud</span><b id="alt">100 m</b></div>
+<div class="metric"><span>Alabeo φ</span><b id="roll">0.0°</b></div><div class="metric"><span>Cabeceo θ</span><b id="pitch">4.0°</b></div><div class="metric"><span>Guiñada ψ</span><b id="yaw">0.0°</b></div>
+</div>
+</section>
+<aside class="panel">
+<h2>Parámetros del avión</h2>
+<div class="controls">
+<div class="control"><label for="mass">Masa <output id="massOut">1100 kg</output></label><input id="mass" type="range" min="700" max="1800" step="10" value="1100"><div class="range-note"><span>700</span><span>1800 kg</span></div></div>
+<div class="control"><label for="area">Área alar S <output id="areaOut">16.2 m²</output></label><input id="area" type="range" min="10" max="25" step=".1" value="16.2"><div class="range-note"><span>10</span><span>25 m²</span></div></div>
+<div class="control"><label for="rho">Densidad ρ <output id="rhoOut">1.225 kg/m³</output></label><input id="rho" type="range" min=".7" max="1.3" step=".005" value="1.225"><div class="range-note"><span>.7</span><span>1.3 kg/m³</span></div></div>
+<div class="control"><label for="throttle">Acelerador <output id="throttleOut">60 %</output></label><input id="throttle" type="range" min="0" max="100" step="1" value="60"><div class="range-note"><span>0</span><span>100 %</span></div></div>
+<div class="control"><label for="maxT">Empuje máximo <output id="maxTOut">3000 N</output></label><input id="maxT" type="range" min="1000" max="5000" step="50" value="3000"><div class="range-note"><span>1000</span><span>5000 N</span></div></div>
+<div class="control"><label for="alphaTrim">Incidencia α₀ <output id="alphaTrimOut">2.0°</output></label><input id="alphaTrim" type="range" min="-2" max="8" step=".25" value="2"><div class="range-note"><span>-2°</span><span>8°</span></div></div>
+<div class="control"><label for="elevator">Elevador <output id="elevatorOut">0.0°</output></label><input id="elevator" type="range" min="-15" max="15" step=".5" value="0"><div class="range-note"><span>-15°</span><span>15°</span></div></div>
+<div class="control"><label for="aileron">Alerones <output id="aileronOut">0.0°</output></label><input id="aileron" type="range" min="-15" max="15" step=".5" value="0"><div class="range-note"><span>-15°</span><span>15°</span></div></div>
+<div class="control"><label for="rudder">Timón <output id="rudderOut">0.0°</output></label><input id="rudder" type="range" min="-15" max="15" step=".5" value="0"><div class="range-note"><span>-15°</span><span>15°</span></div></div>
+<div class="control"><label for="rate">Velocidad simulación <output id="rateOut">1.0×</output></label><input id="rate" type="range" min=".25" max="3" step=".25" value="1"><div class="range-note"><span>.25×</span><span>3×</span></div></div>
+</div>
+<p class="note">Los mandos se pueden modificar durante el vuelo. El elevador genera principalmente momento de cabeceo, los alerones de alabeo y el timón de guiñada.</p>
+</aside>
+<section class="panel">
+<h2>Fuerzas y aerodinámica</h2>
+<div class="readouts">
+<div class="readout"><span>Ángulo ataque α</span><b id="alphaNow">—</b></div><div class="readout"><span>Resbalamiento β</span><b id="betaNow">—</b></div>
+<div class="readout"><span>Coeficiente Cₗ</span><b id="clNow">—</b></div><div class="readout"><span>Coeficiente Cᴅ</span><b id="cdNow">—</b></div>
+<div class="readout"><span>Sustentación L</span><b id="liftNow">—</b></div><div class="readout"><span>Resistencia D</span><b id="dragNow">—</b></div>
+<div class="readout"><span>Empuje T</span><b id="thrustNow">—</b></div><div class="readout"><span>Presión dinámica q</span><b id="qNow">—</b></div>
+</div>
+<p class="note" id="flightStatus">Modelo inicializado.</p>
+</section>
+<section class="panel">
+<h2>Movimiento rotacional y controles</h2>
+<div class="readouts">
+<div class="readout"><span>Velocidad p (alabeo)</span><b id="pNow">—</b></div><div class="readout"><span>Velocidad q (cabeceo)</span><b id="qRateNow">—</b></div>
+<div class="readout"><span>Velocidad r (guiñada)</span><b id="rNow">—</b></div><div class="readout"><span>Momento de alabeo ℓ</span><b id="lNow">—</b></div>
+<div class="readout"><span>Momento de cabeceo m</span><b id="mNow">—</b></div><div class="readout"><span>Momento de guiñada n</span><b id="nNow">—</b></div>
+</div>
+<p class="note">Se usa una aproximación de cuerpo rígido con inercias principales Iₓ, Iᵧ, I_z. Los momentos aerodinámicos son lineales y educativos; no representan datos certificados de una Cessna real.</p>
+</section>
+<section class="panel wide">
+<h2>Ecuaciones del modelo de seis grados de libertad</h2>
+<p class="small">Estado integrado: (N,E,D,u,v,w,φ,θ,ψ,p,q,r). Las seis ecuaciones de traslación son las tres de posición y las tres de velocidad. Se agregan tres ecuaciones de velocidad angular y tres cinemáticas de Euler: 12 ecuaciones de primer orden en total.</p>
+<div class="eq">Ṅ = u cosθ cosψ + v(sinφ sinθ cosψ − cosφ sinψ) + w(cosφ sinθ cosψ + sinφ sinψ)</div>
+<div class="eq">Ė = u cosθ sinψ + v(sinφ sinθ sinψ + cosφ cosψ) + w(cosφ sinθ sinψ − sinφ cosψ)</div>
+<div class="eq">Ḋ = −u sinθ + v sinφ cosθ + w cosφ cosθ</div>
+<div class="eq">u̇ = rv − qw + Fₓ/m − g sinθ</div><div class="eq">v̇ = pw − ru + Fᵧ/m + g sinφ cosθ</div><div class="eq">ẇ = qu − pv + F_z/m + g cosφ cosθ</div>
+<div class="eq">ṗ = [ℓ + (Iᵧ − I_z)qr]/Iₓ ; q̇ = [m + (I_z − Iₓ)pr]/Iᵧ ; ṙ = [n + (Iₓ − Iᵧ)pq]/I_z</div>
+<div class="eq">φ̇ = p + q sinφ tanθ + r cosφ tanθ</div><div class="eq">θ̇ = q cosφ − r sinφ</div><div class="eq">ψ̇ = (q sinφ + r cosφ)/cosθ</div>
+<p class="note">Convención: ejes del cuerpo x hacia el morro, y hacia el ala derecha y z hacia abajo; NED en el mundo (Norte, Este, Abajo). La altitud mostrada es −D.</p>
+</section>
+<section class="panel wide">
+<h2>Historial de la simulación</h2><div class="plots"><div><div class="small">Altitud vs. tiempo</div><canvas id="altPlot"></canvas></div><div><div class="small">Rapidez vs. tiempo</div><canvas id="speedPlot"></canvas></div></div>
+</section>
+</div>
+<p class="note" style="margin:16px 2px">Modelo didáctico simplificado de seis grados de libertad. No incluye dinámica de motor, compresibilidad, hélice detallada, flexibilidad estructural ni protecciones de envolvente; no debe utilizarse para pilotaje ni diseño aeronáutico real.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id), g=9.80665, dt=.01;
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let state, running=false, elapsed=0, history=[], last=0, accumulator=0, view=0;
+const I={x:1280,y:1820,z:2900}, b=10.9, c=1.5;
+function params(){return {m:+$('mass').value,S:+$('area').value,rho:+$('rho').value,T:+$('throttle').value/100*+$('maxT').value,alpha0:rad(+$('alphaTrim').value),de:rad(+$('elevator').value),da:rad(+$('aileron').value),dr:rad(+$('rudder').value),rate:+$('rate').value};}
+function initial(){return [0,0,-100,40,0,-1.4,0,rad(4),0,0,0,0];}
+function aero(s,p){
+ const [N,E,D,u,v,w,phi,theta,psi,pr,qr,rr]=s;
+ const V=Math.max(1,Math.hypot(u,v,w)), alpha=Math.atan2(w,u), beta=Math.asin(clamp(v/V,-.99,.99));
+ const qbar=.5*p.rho*V*V, CL=clamp(.25+5*(alpha+p.alpha0),-.3,1.45), CY=clamp(-.8*beta+.18*p.dr,-.6,.6);
+ const CD=.032+.045*CL*CL+.08*beta*beta;
+ const lift=qbar*p.S*CL, drag=qbar*p.S*CD, side=qbar*p.S*CY;
+ // Force components in body axes. Lift perpendicular to longitudinal body plane.
+ const Fx=p.T-drag*Math.cos(alpha)+lift*Math.sin(alpha);
+ const Fz=-drag*Math.sin(alpha)-lift*Math.cos(alpha);
+ const Fy=side;
+ // Dimensionless moment coefficients: simple control effectiveness + natural damping.
+ const Cl=.08*p.da-.12*beta-.45*pr*b/(2*V);
+ const Cm=-.75*(alpha+p.alpha0)-1.15*p.de-.9*qr*c/(2*V);
+ const Cn=.12*p.dr-.18*beta-.35*rr*b/(2*V);
+ const ell=qbar*p.S*b*Cl, mm=qbar*p.S*c*Cm, nn=qbar*p.S*b*Cn;
+ return {V,alpha,beta,qbar,CL,CD,lift,drag,side,Fx,Fy,Fz,ell,mm,nn};
+}
+function deriv(s,p){
+ const [N,E,D,u,v,w,phi,theta,psi,pr,qr,rr]=s, a=aero(s,p);
+ const cp=Math.cos(phi),sp=Math.sin(phi),ct=Math.cos(theta),st=Math.sin(theta),cs=Math.cos(psi),ss=Math.sin(psi);
+ const tanT=Math.tan(clamp(theta,-1.45,1.45));
+ const Ndot=u*ct*cs+v*(sp*st*cs-cp*ss)+w*(cp*st*cs+sp*ss);
+ const Edot=u*ct*ss+v*(sp*st*ss+cp*cs)+w*(cp*st*ss-sp*cs);
+ const Ddot=-u*st+v*sp*ct+w*cp*ct;
+ const udot=rr*v-qr*w+a.Fx/p.m-g*st;
+ const vdot=pr*w-rr*u+a.Fy/p.m+g*sp*ct;
+ const wdot=qr*u-pr*v+a.Fz/p.m+g*cp*ct;
+ const pdot=(a.ell+(I.y-I.z)*qr*rr)/I.x;
+ const qdot=(a.mm+(I.z-I.x)*pr*rr)/I.y;
+ const rdot=(a.nn+(I.x-I.y)*pr*qr)/I.z;
+ const phidot=pr+qr*sp*tanT+rr*cp*tanT;
+ const thetadot=qr*cp-rr*sp;
+ const psidot=(qr*sp+rr*cp)/Math.max(.08,ct);
+ return [Ndot,Edot,Ddot,udot,vdot,wdot,phidot,thetadot,psidot,pdot,qdot,rdot];
+}
+function add(s,k,h){return s.map((x,i)=>x+h*k[i]);}
+function rk4(s,h,p){const k1=deriv(s,p),k2=deriv(add(s,k1,h/2),p),k3=deriv(add(s,k2,h/2),p),k4=deriv(add(s,k3,h),p);return s.map((x,i)=>x+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);}
+function step(){const p=params();state=rk4(state,dt,p);elapsed+=dt;if(state.some(x=>!Number.isFinite(x))||Math.hypot(state[3],state[4],state[5])>250){running=false;$('flightStatus').textContent='Simulación detenida: estado fuera del intervalo numérico configurado.';return;}if(Math.abs(state[7])>rad(82)){state[7]=clamp(state[7],-rad(82),rad(82));}if(Math.round(elapsed*10)%2===0)history.push({t:elapsed,h:-state[2],v:Math.hypot(state[3],state[4],state[5]),N:state[0],E:state[1],D:state[2]});if(history.length>1200)history.shift();update();}
+function project(x,y,z){ // coordinates relative to aircraft; simple perspective camera
+ let X=x,Y=y,Z=z;
+ if(view===1){X=x*.72-z*.35;Y=y;Z=x*.28+z*.94;}
+ if(view===2){X=x;Y=y*.72-z*.38;Z=y*.38+z*.92;}
+ const cam=13, scale=450/(cam+Y+14);
+ return [scene.width/2+X*scale,scene.height*.55-Z*scale,scale];
+}
+function drawLine(ctx,a,bv,color,w=2){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(bv[0],bv[1]);ctx.stroke();}
+function drawScene(){
+ const cv=$('scene'),ctx=cv.getContext('2d'),rect=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+ if(cv.width!==Math.round(rect.width*dpr)||cv.height!==Math.round(rect.height*dpr)){cv.width=Math.round(rect.width*dpr);cv.height=Math.round(rect.height*dpr);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+ const W=rect.width,H=rect.height;ctx.strokeStyle='#31516a';ctx.lineWidth=1;
+ for(let i=-8;i<=8;i++){let a=project(i*2,-5,-1),b1=project(i*2,18,-1),c=project(-16,i*2,-1),d=project(16,i*2,-1);ctx.globalAlpha=.5;drawLine(ctx,a,b1,'#31516a');drawLine(ctx,c,d,'#31516a');}ctx.globalAlpha=1;
+ const phi=state[6],theta=state[7],psi=state[8], cp=Math.cos(phi),sp=Math.sin(phi),ct=Math.cos(theta),st=Math.sin(theta),cy=Math.cos(psi),sy=Math.sin(psi);
+ // body-to-world rotation, body x forward, y right, z down; rendered z up
+ function transform(v){let [x,y,z]=v;let X=cy*ct*x+(cy*st*sp-sy*cp)*y+(cy*st*cp+sy*sp)*z;let Y=sy*ct*x+(sy*st*sp+cy*cp)*y+(sy*st*cp-cy*sp)*z;let Z=-st*x+ct*sp*y+ct*cp*z;return project(X,Y,-Z);}
+ const fus=[[-3,0,0],[2.3,0,0],[1.1,0,.16],[-2.6,0,.12],[-3,0,0]];
+ for(let i=0;i<fus.length-1;i++)drawLine(ctx,transform(fus[i]),transform(fus[i+1]),'#e8f4ff',4);
+ // wings, tail, vertical stabilizer
+ drawLine(ctx,transform([.1,-5.8,0]),transform([.1,5.8,0]),'#d7e8f8',5);
+ drawLine(ctx,transform([-2.1,-2.0,0]),transform([-2.1,2.0,0]),'#9fb9d2',3);
+ drawLine(ctx,transform([-2.5,0,0]),transform([-2.5,0,-1.25]),'#9fb9d2',3);
+ drawLine(ctx,transform([-.8,-.45,0]),transform([1.7,-.45,0]),'#8edce7',1);
+ drawLine(ctx,transform([-.8,.45,0]),transform([1.7,.45,0]),'#8edce7',1);
+ // flight path in local relative coordinates using recent inertial displacement (north/east/down)
+ if(history.length>1){ctx.beginPath();ctx.strokeStyle='#38d5e8';ctx.lineWidth=2;history.forEach((h,i)=>{let pt=project(h.N-state[0],h.E-state[1],-(h.D-state[2]));if(i===0)ctx.moveTo(...pt);else ctx.lineTo(...pt);});ctx.stroke();}
+ const pos=project(0,0,0);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(pos[0],pos[1],3,0,Math.PI*2);ctx.fill();
+ // body axes triad
+ const axes=[[[0,0,0],[2.5,0,0],'#fb7185','X'],[[0,0,0],[0,2.5,0],'#4ade80','Y'],[[0,0,0],[0,0,-2.5],'#60a5fa','Z']];
+ axes.forEach(a=>{let p1=transform(a[0]),p2=transform(a[1]);drawLine(ctx,p1,p2,a[2],2);ctx.fillStyle=a[2];ctx.fillText(a[3],p2[0]+4,p2[1]);});
+ $('sceneInfo').textContent=['Perspectiva trasera','Vista lateral','Vista superior'][view]+' · φ '+deg(phi).toFixed(1)+'° / θ '+deg(theta).toFixed(1)+'° / ψ '+deg(psi).toFixed(1)+'°';
+}
+function plot(id,key,label){const cv=$(id),ctx=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(180*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);let W=r.width,H=180;ctx.clearRect(0,0,W,H);ctx.strokeStyle='#29415c';ctx.beginPath();ctx.moveTo(35,12);ctx.lineTo(35,H-25);ctx.lineTo(W-8,H-25);ctx.stroke();if(history.length<2)return;let vals=history.map(x=>x[key]),mn=Math.min(...vals),mx=Math.max(...vals);if(mx-mn<1)mx=mn+1;ctx.strokeStyle='#38d5e8';ctx.lineWidth=2;ctx.beginPath();history.forEach((v,i)=>{let x=35+i/(history.length-1)*(W-45),y=12+(mx-v[key])/(mx-mn)*(H-42);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.fillStyle='#9db0c7';ctx.font='10px system-ui';ctx.fillText(label+' '+mx.toFixed(1)+' / '+mn.toFixed(1),42,12);}
+function update(){
+ const s=state,p=params(),a=aero(s,p),[N,E,D,u,v,w,phi,theta,psi,pr,qr,rr]=s,V=a.V;
+ $('time').textContent=elapsed.toFixed(2)+' s';$('speed').textContent=V.toFixed(1)+' m/s';$('alt').textContent=(-D).toFixed(1)+' m';
+ $('roll').textContent=deg(phi).toFixed(1)+'°';$('pitch').textContent=deg(theta).toFixed(1)+'°';$('yaw').textContent=deg(psi).toFixed(1)+'°';
+ $('alphaNow').textContent=deg(a.alpha).toFixed(2)+'°';$('betaNow').textContent=deg(a.beta).toFixed(2)+'°';$('clNow').textContent=a.CL.toFixed(3);$('cdNow').textContent=a.CD.toFixed(3);
+ $('liftNow').textContent=Math.round(a.lift).toLocaleString('es-CO')+' N';$('dragNow').textContent=Math.round(a.drag).toLocaleString('es-CO')+' N';$('thrustNow').textContent=Math.round(p.T)+' N';$('qNow').textContent=Math.round(a.qbar)+' Pa';
+ $('pNow').textContent=deg(pr).toFixed(2)+' °/s';$('qRateNow').textContent=deg(qr).toFixed(2)+' °/s';$('rNow').textContent=deg(rr).toFixed(2)+' °/s';
+ $('lNow').textContent=a.ell.toFixed(1)+' N·m';$('mNow').textContent=a.mm.toFixed(1)+' N·m';$('nNow').textContent=a.nn.toFixed(1)+' N·m';
+ $('flightStatus').textContent=V<15?'Velocidad baja: las fuerzas aerodinámicas disminuyen con v².':Math.abs(deg(a.alpha))>14?'Ángulo de ataque elevado: el CL está limitado en este modelo.':'Vuelo simulado. Modifica mandos para observar el acoplamiento entre traslación y rotación.';
+ drawScene();plot('altPlot','h','Altitud (m)');plot('speedPlot','v','Rapidez (m/s)');
+}
+function reset(){running=false;state=initial();elapsed=0;history=[];update();}
+function loop(ts){if(!last)last=ts;let frame=Math.min(.05,(ts-last)/1000);last=ts;if(running){accumulator+=frame*params().rate;while(accumulator>=dt){step();accumulator-=dt;if(!running)break;}}requestAnimationFrame(loop);}
+$('start').onclick=()=>{running=true;};$('pause').onclick=()=>{running=false;};$('step').onclick=()=>{running=false;step();};$('reset').onclick=reset;$('view').onclick=()=>{view=(view+1)%3;drawScene();};
+const labels={mass:['massOut',v=>v+' kg'],area:['areaOut',v=>Number(v).toFixed(1)+' m²'],rho:['rhoOut',v=>Number(v).toFixed(3)+' kg/m³'],throttle:['throttleOut',v=>v+' %'],maxT:['maxTOut',v=>v+' N'],alphaTrim:['alphaTrimOut',v=>Number(v).toFixed(2)+'°'],elevator:['elevatorOut',v=>Number(v).toFixed(1)+'°'],aileron:['aileronOut',v=>Number(v).toFixed(1)+'°'],rudder:['rudderOut',v=>Number(v).toFixed(1)+'°'],rate:['rateOut',v=>Number(v).toFixed(2)+'×']};
+Object.entries(labels).forEach(([id,[out,fmt]])=>$(id).addEventListener('input',()=>{$(out).textContent=fmt($(id).value);update();}));
+window.addEventListener('resize',drawScene);state=initial();update();requestAnimationFrame(loop);
+</script>
+</body></html>
