@@ -16,9 +16,14 @@
       "entry": "modules/poynting/index.html"
     }
     {
-      "id": "avion-2d",
+      "id": "avion-2d-etapa2",
       "name": "Dinámica de vuelo 2D",
       "entry": "modules/avion-2d-etapa2/index.html"
+    }
+    {
+      "id": "avion-3d-etapa3",
+      "name": "Dinámica de vuelo 3D",
+      "entry": "modules/avion-3d-etapa3/index.html"
     }
   ]
 }
